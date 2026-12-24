@@ -20,7 +20,8 @@ export function box3(p,full){const P=p.p,b=(x,y0,y1,z)=>[[-x,y0,-z],[x,y1,z]];
   case'lever':if(full){const[a,c]=leverEnds(P),m=Math.max(-a,c);return Math.abs(P.a0)>45&&!P.axis?b(P.w/2,-m,m,P.w/2):b(m,-.3,.15,P.axis?m:P.w/2)}return b(.15,-.15,.15,P.axis?.15:P.w/2+.3);
   case'pulley':return[[-P.r,-P.r,-.2],[P.r,P.r+.35,.2]];
   case'tray':return b(P.w/2,-.07,P.H,P.d/2);
-  case'gear':{const r=gearR(P);return full?b(r,-r,r,P.th/2):b(.25,-.25,.25,P.th/2+.42)}
+  case'gear':{const r=gearR(P)+(P.pad&&full?P.pl:0);return full?(P.pad?[[-r,-r,-P.th/2],[r,r,P.th/2+.82]]:b(r,-r,r,P.th/2)):b(.25,-.25,.25,P.th/2+.42)}
+  case'wheel':return full?b(P.R,-P.R,P.R,P.w/2):b(.25,-.25,.25,P.w/2+.3);
   case'cam':{const r=P.R+P.lift;return full?b(r,-r,r,P.th/2):b(.25,-.25,.25,P.th/2+.42)}
   case'rack':return full?b(P.L/2,-.33,.05,.2):[[-P.L/2-P.lo,-.4,-.35],[P.L/2+P.hi,-.2,.2]];
   case'foll':return full?b(P.pw/2,0,P.L+.05,P.pd/2):[[-.2,P.L*.55-.15,-.4],[.2,P.L*.55+.15,.2]];
@@ -43,8 +44,8 @@ export const corners=(p,full)=>{const[a,b]=box3(p,full),q=rotQ(p.rot),o=[];for(l
 export const bottom=(p,full)=>Math.min(...corners(p,full).map(c=>c[1]));
 // 零件最低會碰到的高度：把轉動一圈、滑動行程和裝在上面的零件都算進去
 export function lowest(p,parts=[]){const P=p.p,kid=parts.filter(q=>q.host===p.id&&q!==p),q=rotQ(p.rot);if(p.t==='rope'||p.t==='wire'||p.t==='joint')return 9;
- if(p.t==='gear'||p.t==='cam'||p.t==='pulley'||p.t==='ball'){const ax=Q.rot(q,[0,0,1]),t=p.t==='pulley'?.1:p.t==='ball'?0:P.th/2;let r=p.t==='gear'?gearR(P):p.t==='cam'?P.R+P.lift:P.r,a=-t,b=t;if(p.t==='ball')return p.pos[1]-P.r;
-  const all=[],go=x=>{for(const k of parts)if(k.host===x.id&&k!==x&&!all.includes(k)){all.push(k);go(k)}};if(p.t!=='pulley')go(p);for(const k of all){if(k.t==='rope'||k.t==='wire')continue;const c=k.t==='gear'||k.t==='cam'?null:corners(k,true);if(!c){const d=V.sub(k.pos,p.pos),z=V.dot(d,ax);r=Math.max(r,V.len(V.sub(d,V.mul(ax,z)))+(k.t==='gear'?gearR(k.p):k.p.R+k.p.lift));a=Math.min(a,z-k.p.th/2);b=Math.max(b,z+k.p.th/2)}else for(const w of c){const d=V.sub(w,p.pos),z=V.dot(d,ax);r=Math.max(r,V.len(V.sub(d,V.mul(ax,z))));a=Math.min(a,z);b=Math.max(b,z)}}
+ if(p.t==='gear'||p.t==='cam'||p.t==='wheel'||p.t==='pulley'||p.t==='ball'){const ax=Q.rot(q,[0,0,1]),t=p.t==='pulley'?.1:p.t==='ball'?0:(P.th||P.w)/2;let r=p.t==='gear'?gearR(P)+(P.pad?P.pl:0):p.t==='wheel'?P.R:p.t==='cam'?P.R+P.lift:P.r,a=-t,b=t;if(p.t==='ball')return p.pos[1]-P.r;
+  const all=[],go=x=>{for(const k of parts)if(k.host===x.id&&k!==x&&!all.includes(k)){all.push(k);go(k)}};if(p.t!=='pulley')go(p);for(const k of all){if(k.t==='rope'||k.t==='wire')continue;const c=k.t==='gear'||k.t==='cam'?null:corners(k,true);if(!c){const d=V.sub(k.pos,p.pos),z=V.dot(d,ax);r=Math.max(r,V.len(V.sub(d,V.mul(ax,z)))+(k.t==='gear'?gearR(k.p)+(k.p.pad?k.p.pl:0):k.p.R+k.p.lift));a=Math.min(a,z-k.p.th/2);b=Math.max(b,z+k.p.th/2)}else for(const w of c){const d=V.sub(w,p.pos),z=V.dot(d,ax);r=Math.max(r,V.len(V.sub(d,V.mul(ax,z))));a=Math.min(a,z);b=Math.max(b,z)}}
   return p.pos[1]-r*Math.sqrt(Math.max(0,1-ax[1]**2))+Math.min(a*ax[1],b*ax[1])}
  let l;if(p.t==='post'||p.t==='gantry')l=P.auto?9:p.pos[1]-P.h;else if(p.t==='rack')l=Math.min(...[-P.L/2-P.lo,P.L/2+P.hi].flatMap(x=>[-.4,.05].map(y=>V.add(p.pos,Q.rot(q,[x,y,0]))[1])));
  else if(p.t==='conv'){const r=.16+(P.cl?P.ch:0);l=Math.min(...[-1,1].map(s=>V.add(p.pos,Q.rot(q,[s*P.L/2,0,0]))[1]))-r}
@@ -108,10 +109,10 @@ export function unsupported(parts){const L=parts.filter(p=>!isFree(p)),by=new Ma
  const out=new Set();for(const p of L)if(!ok.has(p.id)&&!by.has(p.host))out.add(p.id);return out}
 // 舊作品與內建關卡：自動判斷每個零件原本靠什麼固定
 export function migrate(parts){const need=parts.filter(p=>!isFree(p)&&p.p.sup===undefined);if(!need.length)return parts;const R=parts.filter(p=>RACK.has(p.t)&&p.t!=='wall');
- for(const p of need){if(p.t==='post'||p.t==='gantry')p.p.sup=1;else if(!p.host&&!RACK.has(p.t)&&!(p.t==='lever'&&p.p.stand)&&bottom(p)>.16&&R.some(r=>near(obb(r),axle(p),.22)&&['gear','cam','pulley','pend','foll','rack','emag','lever'].includes(p.t)))p.p.sup=2;else p.p.sup=0}
+ for(const p of need){if(p.t==='post'||p.t==='gantry')p.p.sup=1;else if(!p.host&&!RACK.has(p.t)&&!(p.t==='lever'&&p.p.stand)&&bottom(p)>.16&&R.some(r=>near(obb(r),axle(p),.22)&&['gear','cam','wheel','pulley','pend','foll','rack','emag','lever'].includes(p.t)))p.p.sup=2;else p.p.sup=0}
  for(let i=0;i<2;i++)for(const id of unsupported(parts)){const p=parts.find(x=>x.id===id);if(p&&need.includes(p))p.p.sup=1}return parts}
 // 支架腳的位置：回傳 [頂點, 地面點]
-const BACK=new Set(['gear','cam','pulley','pend','foll','rack','emag','mirror','lsen','laser','lever']);
+const BACK=new Set(['gear','cam','wheel','pulley','pend','foll','rack','emag','mirror','lsen','laser','lever']);
 export function legs(p){if(p.t==='post'||p.t==='joint')return[];const[a,b]=box3(p),q=rotQ(p.rot),W=v=>V.add(p.pos,Q.rot(q,v)),o=[];
  if(p.t==='mirror'||p.t==='lsen'||p.t==='laser')return[{t:V.add(p.pos,[0,0,-.5]),j:[...p.pos]}];
  if(BACK.has(p.t)){const z=p.t==='emag'?-.6:p.t==='mirror'||p.t==='lsen'?-.1:p.t==='laser'?0:a[2]-.02,y=p.t==='foll'?(a[1]+b[1])/2:p.t==='emag'?.45:p.t==='pulley'?0:0,xs=p.t==='rack'?[a[0]+.2,b[0]-.2]:[0];return xs.map(x=>({t:W([x,p.t==='rack'?-.3:y,z]),j:W([x,p.t==='rack'?-.3:y,0])}))}
@@ -134,7 +135,7 @@ export function terms(p){const P=p.p;switch(p.t){case'batt':return[[.62,.05,0],[
 // 零件的實心方塊（零件座標）：[中心, 半長, 繞 Z 或 Y 的角度]
 export function solid(p){const P=p.p,B=(c,h,q)=>({c,h,q}),bb=()=>{const[a,b]=box3(p,true);return[B(V.mul(V.add(a,b),.5),V.mul(V.sub(b,a),.5))]},disc=(r,z,c=[0,0,0])=>[0,1,2,3].map(i=>B(c,[r*.93,r*.36,z],Q.ax([0,0,1],i*Math.PI/4)));
  switch(p.t){case'ramp':return rampBoxes(P).map(b=>B(b[0],b[1]));case'cup':case'goal':case'tank':return trayBoxes(P.w,P.d,P.h,P.open||0).map(b=>B(b[0],b[1]));case'tray':return trayBoxes(P.w,P.d,P.rim,P.open).map(b=>B(b[0],b[1]));
-  case'gear':return disc(gearR(P),P.th/2);case'cam':return disc(P.R,P.th/2);case'pulley':return disc(P.r,.1);
+  case'gear':return P.pad?[...disc(gearR(P),P.th/2),...disc(gearR(P)+P.pl,.4,[0,0,P.th/2+.42])]:disc(gearR(P),P.th/2);case'cam':return disc(P.R,P.th/2);case'wheel':return disc(P.R,P.w/2);case'pulley':return disc(P.r,.1);
   case'gantry':{const h=P.auto?Math.max(.2,p.pos[1]):P.h,w=P.w/2;return[B([0,0,0],[P.L/2,w,w]),...[-1,1].map(s=>B([s*(P.L/2-w),-h/2,0],[w,h/2,w]))]}
   case'curve':{const n=Math.max(4,Math.ceil(P.ang/30)),o=[],s=P.dir?-1:1;for(let i=0;i<n;i++){const t=(i+.5)/n,a=s*P.ang*t*Math.PI/180,l=P.R*P.ang*Math.PI/180/n;o.push(B([Math.cos(a)*P.R,-P.drop*t,-Math.sin(a)*P.R],[P.w/2,.1,l/2],Q.ax([0,1,0],a)))}return o}
   case'funnel':{const o=[];for(let i=0;i<8;i++){const a=i*Math.PI/4,m=(P.R+P.r)/2;o.push(B([Math.cos(a)*m,0,-Math.sin(a)*m],[.06,P.h/2*.9,m*.36],Q.mul(Q.ax([0,1,0],a),Q.ax([0,0,1],-Math.atan2(P.R-P.r,P.h)))))}return o}

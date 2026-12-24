@@ -108,6 +108,8 @@ export const SAMPLES=[
 {name:'電路與燈光',note:'球壓到開關，燈泡會亮，馬達也會轉',make:()=>[
  H(1,'psu',-5.25,6.25,{on:1,V:9}),H(2,'ramp',-2.25,10.25,{L:4,w:.9},[0,0,-12]),P(3,'ball',[-3.8,11.6,ZP],{m:1,e:.1}),H(4,'sw',1.75,7.75,{w:1.6,md:1}),H(8,'goal',4.25,5.25,{w:3}),H(5,'lamp',3.25,8.75,{}),H(6,'motor',-1.25,6.75,{rpm:20}),P(7,'gear',[0,0,0],{N:20,color:RED},[0,0,0],{host:6}),
  W(20,1,0,4,1,RED,[[-4.5,8.7,.21],[.4,8.7,.21]]),W(21,4,0,5,1,RED),W(22,5,0,1,1,'#1d2433',[[2.9,4.4,.21],[-4.9,4.4,.21]]),W(23,4,0,6,1,BLUE),W(24,6,0,1,1,'#1d2433',[[-1.8,5.1,.21],[-4.6,5.1,.21]])].map((p,i,a)=>{if(p.id===7){const m=a.find(x=>x.id===6);p.pos=[m.pos[0],m.pos[1],m.pos[2]+.55]}return p})},
+{name:'兩種水車',note:'左邊純水車自己轉，右邊水車輪帶動齒輪',make:()=>[
+ H(1,'disp',-3.75,11.25,{n:0,dt:.7,m:1.5,e:.1}),H(2,'wheel',-4.75,7.75,{R:1.7}),H(3,'disp',2.25,11.25,{n:0,dt:.7,m:1.5,e:.1}),H(4,'gear',1.25,7.75,{N:20,pad:8,pl:.7,color:RED}),H(5,'gear',3.25,7.75,{N:20}),H(6,'gear',4.75,7.75,{N:10,color:BLUE})]},
 {name:'空白牆面',note:'從零開始',make:()=>[]}];
 export const BENCH=[];
 export function solve(lv,ps){const s=lv.sol,o=ps.filter(p=>p.lock).map(p=>structuredClone(p));for(const k in s.set||{}){const p=o.find(x=>x.id==k);Object.assign(p.p,s.set[k].p||{});if(s.set[k].rot){p.rot=[...s.set[k].rot];if(!p.host&&!isFree(p))fixed(WALL,p)}}

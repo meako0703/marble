@@ -22,7 +22,7 @@ const grp=(m,f)=>((m<<16)|f)>>>0;
 
 export const SOLID={stands:true};
 export const WELD=new Set(['ramp','curve','funnel','board','cup','pad','post','gantry','beam','pulley','goal','btn','base','joint','mag','emag','reed','batt','psu','sw','cont','lamp','buzz','laser','mirror','lsen','fan']);
-export const MOVING=new Set(['coil','motor','lever','tray','gear','rack','cam','foll','gate']);
+export const MOVING=new Set(['coil','motor','lever','tray','gear','wheel','rack','cam','foll','gate']);
 
 // ---------- 形狀 ----------
 export function rampBoxes(p){const t=.12,b=[[[0,-t/2,0],[p.L/2,t/2,p.w/2]]],rh=p.rh??.24,rt=.06;
@@ -105,16 +105,16 @@ export class Machine{
  box(n,c,h,o,q){return this.add(n,this.R.ColliderDesc.cuboid(...h.map(x=>Math.max(.005,x))),c,q,o)}
  build(p){const R=this.R,q=rotQ(p.rot),h=this.n[p.host],hm=h&&h.root.moving,P=p.p;
   const n=this.n[p.id]={part:p,q0:q,rp:[0,0,0],rq:I};
-  const weld=hm&&(WELD.has(p.t)||((p.t==='gear'||p.t==='cam')&&!P.mnt&&['gear','cam','lever','motor'].includes(h.root.part.t)));
+  const weld=hm&&(WELD.has(p.t)||((p.t==='gear'||p.t==='cam'||p.t==='wheel')&&!P.mnt&&['gear','cam','wheel','lever','motor'].includes(h.root.part.t)));
   if(weld){n.root=h.root;n.body=h.body;const bq=h.root.bq,bp=h.root.part.pos;n.rq=Q.mul(Q.inv(bq),q);n.rp=Q.rot(Q.inv(bq),V.sub(p.pos,bp));n.grp=h.root.grp;n.weld=true}
-  else if(this.fall.has(p.id)&&(WELD.has(p.t)||['lever','gear','cam','rack','foll'].includes(p.t))){n.root=n;n.moving=true;n.fallen=true;n.bq=I;n.rq=q;n.baseBody=this.ground;n.body=this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setCanSleep(false).setCcdEnabled(true).setAngularDamping(.3));n.grp=grp(G.PROP,F.PROP)}
+  else if(this.fall.has(p.id)&&(WELD.has(p.t)||['lever','gear','cam','wheel','rack','foll'].includes(p.t))){n.root=n;n.moving=true;n.fallen=true;n.bq=I;n.rq=q;n.baseBody=this.ground;n.body=this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setCanSleep(false).setCcdEnabled(true).setAngularDamping(.3));n.grp=grp(G.PROP,F.PROP)}
   else if(this.fall.has(p.id)){n.root=n;n.moving=true;n.fallen=n.dead=true;n.bq=I;n.rq=q;n.baseBody=this.ground;n.body=this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setAngularDamping(.3));n.grp=grp(G.PROP,F.PROP);const[a,b]=box3(p,true);this.box(n,V.mul(V.add(a,b),.5),V.mul(V.sub(b,a),.5),{m:P.m??1,mu:.5,e:.1});return}
   else if(p.t==='mag'&&P.free){n.root=n;n.moving=true;n.bq=I;n.rq=q;n.baseBody=this.ground;n.body=this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...p.pos).setCanSleep(false).setCcdEnabled(true).setAngularDamping(.6));n.grp=grp(G.PROP,F.PROP)}
   else{n.root=n;n.bq=I;
    if(MOVING.has(p.t)){n.moving=true;n.baseBody=hm?h.body:this.ground;n.bq=hm?h.root.bq:I;n.rq=Q.mul(Q.inv(n.bq),q);
     const kin=p.t==='gate',d=kin?R.RigidBodyDesc.kinematicPositionBased():R.RigidBodyDesc.dynamic().setCanSleep(false);
     d.setTranslation(...p.pos).setRotation(q4(n.bq));n.body=this.w.createRigidBody(d);
-    const quiet=!['lever','tray','pend'].includes(p.t);n.grp=p.t==='gear'?grp(G.GEAR,F.GEAR):kin?grp(G.STATIC,F.STATIC):grp(G.MECH,G.BALL|G.PROP|G.MECH|G.FLOOR|G.SENS|(quiet?0:G.STATIC))}
+    const quiet=!['lever','tray','pend'].includes(p.t);n.grp=p.t==='gear'||p.t==='wheel'?grp(G.GEAR,F.GEAR):kin?grp(G.STATIC,F.STATIC):grp(G.MECH,G.BALL|G.PROP|G.MECH|G.FLOOR|G.SENS|(quiet?0:G.STATIC))}
    else{n.body=this.w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(...p.pos).setRotation(q4(q)));if(p.t==='base')n.heavy=1;n.grp=['post','gantry','beam','joint','pulley'].includes(p.t)?grp(G.FRAME,F.FRAME):grp(G.STATIC,F.STATIC)}}
   const dyn=n.root.moving,spread=(bs,m,o={})=>{const v=bs.map(b=>8*b[1][0]*b[1][1]*b[1][2]),s=v.reduce((a,b)=>a+b,0);bs.forEach((b,i)=>this.box(n,b[0],b[1],{...o,...(dyn?{m:m*v[i]/s}:{})}))};
   const K=R.CoefficientCombineRule;if(n.fallen&&(p.t==='post'||p.t==='gantry'))n.body.setAngvel({x:p.t==='gantry'?.5:.25,y:0,z:p.t==='gantry'?0:.4},true);
@@ -155,6 +155,11 @@ export class Machine{
      for(let i=0;i<P.pad;i++){const a=i/P.pad*TAU,L=P.pl+r*.45,m=r*.55+L/2;this.box(n,[Math.cos(a)*m,Math.sin(a)*m,P.th/2+.4],[L/2,.035,.4],{m:.05,mu:.4},Q.ax(Z,a))}
      if(P.pad)this.add(n,R.ColliderDesc.cylinder(.03,r+P.pl),[0,0,P.th/2+.03],zcyl,{m:.1,mu:.2});
      this.spin(n,P);if(!n.fallen)this.gears.push({n,r,N:P.N,th:0});break}
+   case'wheel':{const pl=Math.min(P.pl,P.R-.15),rd=P.R-pl,h=P.w/2,k=P.m/(P.n+3);this.add(n,R.ColliderDesc.cylinder(h,rd),[0,0,0],zcyl,{m:k,mu:.4,e:.1});
+     for(const s of[-1,1])this.add(n,R.ColliderDesc.cylinder(.025,P.R),[0,0,s*(h-.025)],zcyl,{m:k,mu:.15,e:.1});// 兩側輪框，球不會從旁邊滑出去
+     for(let i=0;i<P.n;i++){const a=i/P.n*TAU,q=Q.ax(Z,a),r=rd+pl/2;this.box(n,[Math.cos(a)*r,Math.sin(a)*r,0],[pl/2,.035,h-.05],{m:k,mu:.4,e:.05},q);
+      if(P.sh){const s=P.sh===1?1:-1,l=Math.min(.3,P.R*TAU/P.n*.35);this.box(n,V.add([Math.cos(a)*(P.R-.035),Math.sin(a)*(P.R-.035),0],Q.rot(q,[0,s*l/2,0])),[.035,l/2,h-.05],{m:0,mu:.3},q)}}
+     this.spin(n,P);break}
    case'cam':{const cg=grp(G.MECH,G.BALL|G.PROP|G.MECH|G.SENS),k=48,h=P.th/2,ph=P.ph*D2R;if(P.sh==0){const e=P.lift/2;this.add(n,R.ColliderDesc.cylinder(h,P.R+e),[Math.cos(ph)*e,Math.sin(ph)*e,0],zcyl,{m:P.m,mu:.15,e:0,g:cg})}
      else for(let i=0;i<k;i++){const a=i/k*TAU,b=(i+1)/k*TAU,ra=camR(P,a),rb=camR(P,b-1e-4),v=[];for(const z of[-h,h])v.push(0,0,z,Math.cos(a+ph)*ra,Math.sin(a+ph)*ra,z,Math.cos(b+ph)*rb,Math.sin(b+ph)*rb,z);this.add(n,R.ColliderDesc.convexHull(new Float32Array(v)),[0,0,0],I,{m:P.m/k,mu:.15,e:0,g:cg})}
      this.spin(n,P);break}
@@ -288,7 +293,7 @@ export class Machine{
     const[a,b]=leverEnds(P);const at=x=>V.add(q.p,V.mul(dir,x));put(at((a+b)/2),P.m);if(P.wl)put(at(a+.1),P.wl);if(P.wr)put(at(b-.1),P.wr);
     for(const x of this.loads(n.root))put(av(x.body.translation()),x.m);for(const k in this.n){const c=this.n[k];if(c.weld&&c.root===n)put(this.pose(c).p,P_mass(c.part))}
     o.push(['逆時針力矩',f(L,1)+' N·m',L],['順時針力矩',f(R_,1)+' N·m',R_],['角度',Math.round(this.angle(n)/D2R+P.a0)+0+'°'],['左力臂',f(-a)+' 格'],['右力臂',f(b)+' 格'])}
-  else if(p.t==='gear'||p.t==='cam'||p.t==='motor'){const w=V.dot(av(n.body.angvel()),this.axisW(n))*60/TAU;o.push(['轉速',f(w,1)+' rpm']);if(P.mot===2)o.push(['橡皮筋剩餘力量',Math.round((n.pow??1)*100)+'%']);if(p.t==='gear'){o.push(['齒數',P.N]);const m=this.pairs.filter(x=>x.a.n===n||x.b?.n===n).map(x=>x.rk?'齒條':(x.a.n===n?x.b:x.a).N+' 齒');o.push(['咬合對象',m.join('、')||'沒有'])}}
+  else if(p.t==='gear'||p.t==='cam'||p.t==='wheel'||p.t==='motor'){const w=V.dot(av(n.body.angvel()),this.axisW(n))*60/TAU;o.push(['轉速',f(w,1)+' rpm']);if(P.mot===2)o.push(['橡皮筋剩餘力量',Math.round((n.pow??1)*100)+'%']);if(p.t==='gear'){o.push(['齒數',P.N]);const m=this.pairs.filter(x=>x.a.n===n||x.b?.n===n).map(x=>x.rk?'齒條':(x.a.n===n?x.b:x.a).N+' 齒');o.push(['咬合對象',m.join('、')||'沒有'])}}
   else if(p.t==='tray'){let load=0;for(const x of this.loads(n))load+=x.m;const m=n.body.mass();let k=0,T=0;for(const r of this.ropes)r.w.forEach((w,i)=>{if(w.n===n){const c=i===0||i===r.w.length-1?1:2;k+=c;T+=c*r.T}});
     o.push(['盤子＋重物',f(m+load,1)+' kg'],['總重力',f((m+load)*g,1)+' N'],['繩子段數',k],['繩子拉力合計',f(T,1)+' N'],['每段張力',k?f(T/k,1)+' N':'—'],['高度',f(this.pose(n).p[1])+' 格'])}
   else if(n.rope){const r=n.rope;if(r.part.p.kind)o.push(['拉力 F',f(r.T,1)+' N'],['伸長量 x',f(Math.max(0,-r.slack))+' 格'],['k × x',f(Math.max(0,-r.slack)*r.part.p.k,1)+' N'],['彈力位能',f(.5*r.part.p.k*Math.max(0,-r.slack)**2,1)+' J']);else o.push(['張力',f(r.T,1)+' N'],['繩長',f(r.L0)+' 格'],['狀態',r.slack>.02?'鬆弛':'拉緊'])}
