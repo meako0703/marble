@@ -160,10 +160,9 @@ export class Machine{
      if(P.pad)this.add(n,R.ColliderDesc.cylinder(.03,r+P.pl),[0,0,P.th/2+.03],zcyl,{m:.1,mu:.2});
      this.spin(n,P);if(!n.fallen)this.gears.push({n,r,N:P.N,th:0});break}
    case'bell':{const L=bellL(P)/2;spread([[[0,0,0],[L,.035,P.w/2]]],P.mass,{mu:.35,e:P.e,cr:K.Max});this.box(n,[0,-.2,0],[L*.7,.05,.09],dyn?{m:0}:{});n.cnt=0;(this.bells??=[]).push(n);break}
-   case'wheel':{const pl=Math.min(P.pl,P.R-.15),rd=P.R-pl,h=P.w/2,k=P.m/(P.n+3);this.add(n,R.ColliderDesc.cylinder(h,rd),[0,0,0],zcyl,{m:k,mu:.4,e:.1});
-     for(const s of[-1,1])this.add(n,R.ColliderDesc.cylinder(.025,P.R),[0,0,s*(h-.025)],zcyl,{m:k,mu:.15,e:.1});// 兩側輪框，球不會從旁邊滑出去
-     for(let i=0;i<P.n;i++){const a=i/P.n*TAU,q=Q.ax(Z,a),r=rd+pl/2;this.box(n,[Math.cos(a)*r,Math.sin(a)*r,0],[pl/2,.035,h-.05],{m:k,mu:.4,e:.05},q);
-      if(P.sh){const s=P.sh===1?1:-1,l=Math.min(.3,P.R*TAU/P.n*.35);this.box(n,V.add([Math.cos(a)*(P.R-.035),Math.sin(a)*(P.R-.035),0],Q.rot(q,[0,s*l/2,0])),[.035,l/2,h-.05],{m:0,mu:.3},q)}}
+   case'wheel':{const h=P.w/2,k=P.m/(P.n+1),L=P.R-.08;this.add(n,R.ColliderDesc.cylinder(h,.12),[0,0,0],zcyl,{m:k,mu:.4,e:.1});// 只有轉軸和葉片，沒有輪圈
+     for(let i=0;i<P.n;i++){const a=i/P.n*TAU,q=Q.ax(Z,a),r=.08+L/2;this.box(n,[Math.cos(a)*r,Math.sin(a)*r,0],[L/2,.035,h],{m:k,mu:.4,e:.05},q);
+      if(P.sh){const s=P.sh===1?1:-1,l=Math.min(.3,P.R*TAU/P.n*.35);this.box(n,V.add([Math.cos(a)*(P.R-.035),Math.sin(a)*(P.R-.035),0],Q.rot(q,[0,s*l/2,0])),[.035,l/2,h],{m:0,mu:.3},q)}}
      this.spin(n,P);break}
    case'cam':{const cg=grp(G.MECH,G.BALL|G.PROP|G.MECH|G.SENS),k=48,h=P.th/2,ph=P.ph*D2R;if(P.sh==0){const e=P.lift/2;this.add(n,R.ColliderDesc.cylinder(h,P.R+e),[Math.cos(ph)*e,Math.sin(ph)*e,0],zcyl,{m:P.m,mu:.15,e:0,g:cg})}
      else for(let i=0;i<k;i++){const a=i/k*TAU,b=(i+1)/k*TAU,ra=camR(P,a),rb=camR(P,b-1e-4),v=[];for(const z of[-h,h])v.push(0,0,z,Math.cos(a+ph)*ra,Math.sin(a+ph)*ra,z,Math.cos(b+ph)*rb,Math.sin(b+ph)*rb,z);this.add(n,R.ColliderDesc.convexHull(new Float32Array(v)),[0,0,0],I,{m:P.m/k,mu:.15,e:0,g:cg})}

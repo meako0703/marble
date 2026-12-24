@@ -61,7 +61,7 @@ textarea{width:100%;height:80px;border:2px solid var(--line);border-radius:10px;
 @media(max-width:560px){header{padding:6px 10px;gap:6px}h1{font-size:17px;width:100%}nav button{padding:0 12px}header .t{padding:0 10px}.pill p{font-size:13px}.pill{padding:7px 11px}#time{display:none}#play{min-width:84px}.hs{display:none}}
 @media(max-height:560px){#insp{max-height:32vh}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#pick{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--ink);color:#fff}
+#pick{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--ink);color:#fff}
 #pick h1{font-size:clamp(28px,5vw,46px);padding:clamp(14px,2.6vh,26px) clamp(16px,3vw,34px)}
 #pick div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-height:0}
 #pick a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:var(--ink);text-decoration:none;background:#dfe7ec center/cover}
@@ -69,12 +69,15 @@ textarea{width:100%;height:80px;border:2px solid var(--line);border-radius:10px;
 #pick a:hover>span,#pick a:focus-visible>span{background:var(--sun)}#pick a:focus-visible{outline-offset:-6px;outline-width:5px}
 #pick b{display:block;font-size:clamp(24px,3.4vw,36px);font-weight:900;line-height:1.15}#pick p{margin:4px 0 0;font-size:16px}#pick small{display:block;margin-top:6px;font-size:14px;font-weight:700}
 @media(max-width:640px){#pick div{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}#pick p{font-size:15px}}
+#pick form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px clamp(16px,3vw,34px)}#pick form label{font-weight:700;font-size:17px}#pick form p{margin:0;font-size:15px}
+#pick input,.six input{font:700 20px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;width:10.5em;max-width:100%;min-height:44px;padding:0 12px;border:2px solid #98a1b3;border-radius:10px;background:#fff;color:var(--ink)}#pick input::placeholder,.six input::placeholder{letter-spacing:0;font:500 16px/1 "Noto Sans TC",sans-serif;color:#6a7386}
+#pick form button{background:var(--sun);color:var(--ink);font-weight:700}.six{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.code6{display:block;font:700 44px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;margin:8px 0 0;user-select:all;-webkit-user-select:all}
 body.menu>header,body.menu>main{visibility:hidden}
 </style></head><body class="menu">
 <section id="pick" aria-label="選擇遊戲"><h1>滾珠機關</h1><div>
 <a href="#workshop" data-g="workshop" style="background-image:url(workshop.jpg)"><span><b>機關工坊</b><p>在 3D 空間裡架起支架，搭出立體的連鎖機關</p><small></small></span></a>
 <a href="#wall" data-g="wall" style="background-image:url(wall.jpg)"><span><b>機關牆</b><p>把機關掛在一整面洞洞牆上，讓球一路滾下來</p><small></small></span></a>
-</div></section>
+</div><form id="cf"><label for="ci">有儲存碼？</label><input id="ci" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="輸入 6 個數字"><button>叫回作品</button><p id="cm" role="status"></p></form></section>
 <header><h1 id="gt"></h1><nav aria-label="模式"><button data-mode="level" id="m-level">闖關</button><button data-mode="sand" id="m-sand">沙盒</button><button data-mode="test" id="m-test">測試</button></nav><span class="sp"></span><button class="t" id="home">換遊戲</button><button class="t" id="menu">選單</button><claude-comment></claude-comment><claude-share></claude-share></header>
 <main><aside class="dock" id="pal" aria-label="零件"></aside>
 <div id="stage"><canvas id="cv" tabindex="0" aria-label="3D 機關工作台"></canvas>
@@ -86,6 +89,7 @@ body.menu>header,body.menu>main{visibility:hidden}
 <div id="modal" class="modal" hidden></div>
 <script type="module">
 // 開頭選單：選了遊戲才載入那一個遊戲的程式
+import {get} from './save.js';
 const $=id=>document.getElementById(id),GAMES={workshop:{t:'機關工坊',k:'mm-'},wall:{t:'機關牆',k:'mw-'}};
 const now=()=>{const h=location.hash.slice(1);return GAMES[h]?h:''};let cur='';
 for(const a of document.querySelectorAll('#pick a')){let n=0;try{n=Object.values(JSON.parse(localStorage.getItem(GAMES[a.dataset.g].k+'prog'))||{}).filter(x=>x>0).length}catch{}a.querySelector('small').textContent=n?`已過關 ${n} / 20`:'20 個關卡，也可以自由創作';a.onclick=e=>{e.preventDefault();go(a.dataset.g)}}
@@ -98,5 +102,8 @@ async function go(g){if(cur)return;cur=g;if(now()!==g)location.hash=g;$('pick').
 // 換遊戲：作品會自動存在瀏覽器裡，重新載入就回到選單
 $('home').onclick=()=>{location.hash='pick'};
 addEventListener('hashchange',()=>{const g=now();if(cur&&g!==cur)location.reload();else if(!cur&&g)go(g)});
+// 從選單直接用儲存碼叫回，會自動進入對應的遊戲
+$('cf').onsubmit=async e=>{e.preventDefault();const k=$('ci').value.replace(/\D/g,''),m=$('cm');if(k.length!==6){m.textContent='請輸入 6 個數字。';return}m.textContent='正在找作品…';try{const r=await get(k);if(!r){m.textContent='找不到這組儲存碼。請檢查數字。';return}window.__open=r.parts;go(r.g)}catch{m.textContent='現在連不上雲端，請稍後再試。'}};
+try{const o=sessionStorage.getItem('open');if(o){sessionStorage.removeItem('open');window.__open=JSON.parse(o)}}catch{}
 if(now())go(now());
 </script></body></html>
