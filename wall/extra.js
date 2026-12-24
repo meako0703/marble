@@ -14,7 +14,7 @@ export const extra={
    case'buzz':box([0,0,0],[.26,.13,.26]);M.elec.push({n,k:'R',r:P.R});M.btn[p.id]={on:false,load:0,n,ext:1};return 1;
    case'sw':box([0,-.05,0],[P.w/2,.05,P.w/2]);n.sens=M.add(n,R.ColliderDesc.cuboid(P.w/2*.9,.07,P.w/2*.9),[0,.07,0],I,{sens:true,g:grp(G.SENS,F.SENS),...(dyn?{m:0}:{})});n.on=P.md===2;M.elec.push({n,k:'S'});return 1;
    case'cont':box([0,-.05,0],[P.w/2,.05,P.w/2]);for(const s of[-1,1])box([0,.06,s*P.w/2],[P.w/2,.08,.03],{mu:.2});n.on=false;M.elec.push({n,k:'S'});return 1;
-   case'fan':box([0,-P.r-.05,0],[.3,.05,.3]);M.add(n,R.ColliderDesc.cylinder(.1,P.r),[0,0,0],Q.ax([0,0,1],Math.PI/2),{mu:.3,...(dyn?{m:.5}:{})});n.spin=0;if(P.on===1)M.elec.push({n,k:'R',r:12});return 1;
+   case'fan':box([0,-P.r-.05,0],[.3,.05,.3]);M.add(n,R.ColliderDesc.cylinder(.1,P.r*.94),[0,0,0],Q.ax([0,0,1],Math.PI/2),{mu:.3,...(dyn?{m:.5}:{})});n.spin=0;if(P.on===1)M.elec.push({n,k:'R',r:12});return 1;
    case'laser':box([0,0,0],[.35,.15,.15]);return 1;
    case'mirror':box([0,0,0],[P.w/2,P.h/2,.04],{mu:.2});return 1;
    case'lsen':box([0,0,0],[.25,.25,.08]);M.btn[p.id]={on:false,load:0,n,ext:1};n.lit=0;return 1;

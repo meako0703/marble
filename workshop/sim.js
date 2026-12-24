@@ -1,3 +1,4 @@
+import {bellL,bellF} from './parts.js';
 // 物理核心：Rapier 3D 負責剛體、碰撞、關節；繩索（滑輪組）與齒輪嚙合由這裡的約束求解器處理。
 import {GEAR_M} from './parts.js';
 import {unsupported,box3,legs,lowest} from './support.js';
@@ -21,7 +22,7 @@ const F={BALL:0x1ff,PROP:0x1ff,STATIC:G.BALL|G.PROP|G.MECH,FRAME:G.BALL|G.PROP,F
 const grp=(m,f)=>((m<<16)|f)>>>0;
 
 export const SOLID={stands:true};
-export const WELD=new Set(['ramp','curve','funnel','board','cup','pad','post','gantry','beam','pulley','goal','btn','base','joint','mag','emag','reed','batt','psu','sw','cont','lamp','buzz','laser','mirror','lsen','fan']);
+export const WELD=new Set(['ramp','curve','funnel','board','cup','pad','post','gantry','beam','pulley','goal','btn','base','joint','mag','emag','reed','batt','psu','sw','cont','lamp','buzz','laser','mirror','lsen','fan','bell']);
 export const MOVING=new Set(['coil','motor','lever','tray','gear','wheel','rack','cam','foll','gate']);
 
 // ---------- 形狀 ----------
@@ -98,6 +99,9 @@ export class Machine{
   const c=this.w.createCollider(d,body);this.cols.push([c,o.mu??.5,o.e??.1]);return c}
  applyEnv(){const e=this.env;this.w.gravity={x:0,y:-e.g,z:0};for(const[c,mu,re]of this.cols){if(!c.isValid())continue;c.setFriction(mu*e.fr);c.setRestitution(Math.min(Math.max(1,re),re*e.re))}
   for(const b of this.balls)b.body.setLinearDamping(e.drag);this.w.forEachRigidBody(b=>b.wakeUp&&b.isDynamic()&&b.wakeUp())}
+ // 鐵片被敲到：用接觸衝量算出撞擊速度，持續壓著或滾過不會一直響
+ ring(){for(const n of this.bells){if(n.dead)continue;let best=0;const c=n.cl[0],mb=n.body.isDynamic()?n.body.mass():1e9;this.w.contactPairsWith(c,k=>{const b=k.parent();if(!b||b.handle===n.body.handle)return;let J=0;this.w.contactPair(c,k,m=>{for(let i=0;i<m.numContacts();i++)J+=m.contactImpulse(i)});if(J>0)best=Math.max(best,J/Math.min(mb,b.isDynamic()?b.mass()||1e9:1e9))});
+  if(best>.3&&this.t-(n.rt??-9)>.07&&!(n.pv>.3)){n.rt=this.t;n.cnt++;n.dv=best;this.ev.push(['bell',n.part.p,best])}n.pv=best}}
  sig(p){return !p.p.trig||!!this.btn[p.p.trig]?.on}
  // 在零件 n 的座標系加入碰撞體
  add(n,d,pos=[0,0,0],q=I,o={}){const P=V.add(n.rp,Q.rot(n.rq,pos)),qq=Q.mul(n.rq,q);d.setTranslation(...P).setRotation(q4(qq));
@@ -155,6 +159,7 @@ export class Machine{
      for(let i=0;i<P.pad;i++){const a=i/P.pad*TAU,L=P.pl+r*.45,m=r*.55+L/2;this.box(n,[Math.cos(a)*m,Math.sin(a)*m,P.th/2+.4],[L/2,.035,.4],{m:.05,mu:.4},Q.ax(Z,a))}
      if(P.pad)this.add(n,R.ColliderDesc.cylinder(.03,r+P.pl),[0,0,P.th/2+.03],zcyl,{m:.1,mu:.2});
      this.spin(n,P);if(!n.fallen)this.gears.push({n,r,N:P.N,th:0});break}
+   case'bell':{const L=bellL(P)/2;spread([[[0,0,0],[L,.035,P.w/2]]],P.mass,{mu:.35,e:P.e,cr:K.Max});this.box(n,[0,-.2,0],[L*.7,.05,.09],dyn?{m:0}:{});n.cnt=0;(this.bells??=[]).push(n);break}
    case'wheel':{const pl=Math.min(P.pl,P.R-.15),rd=P.R-pl,h=P.w/2,k=P.m/(P.n+3);this.add(n,R.ColliderDesc.cylinder(h,rd),[0,0,0],zcyl,{m:k,mu:.4,e:.1});
      for(const s of[-1,1])this.add(n,R.ColliderDesc.cylinder(.025,P.R),[0,0,s*(h-.025)],zcyl,{m:k,mu:.15,e:.1});// 兩側輪框，球不會從旁邊滑出去
      for(let i=0;i<P.n;i++){const a=i/P.n*TAU,q=Q.ax(Z,a),r=rd+pl/2;this.box(n,[Math.cos(a)*r,Math.sin(a)*r,0],[pl/2,.035,h-.05],{m:k,mu:.4,e:.05},q);
@@ -254,7 +259,7 @@ export class Machine{
     case'coil':if(n.held&&this.sig(p)){n.ht=(n.ht||0)+dt;if(n.ht>=P.wait){n.held=0;n.j.setLimits(-n.mx,0);this.ev.push(['spring',p.pos])}}break;
    }}
   if(this.ropes.length||this.pairs.length||this.hyd.length)this.solve(dt);
-  this.w.step();
+  this.w.step();if(this.bells)this.ring();
   for(const id in this.n){const n=this.n[id];if(n.belt)n.belt.setTranslation(v3(n.home),true)}
   for(const h of this.hyd){const v=b=>V.dot(av(b.linvel()),h.ax);h.err=Math.max(-.2,Math.min(.2,h.err+(v(h.a)*h.A1+v(h.b)*h.A2)*dt))}
   for(const p of this.pairs){if(!p.row)continue;let jv=0;for(const j of p.row.jj)jv+=V.dot(j[1],av(j[0].b.linvel()))+V.dot(j[2],av(j[0].b.angvel()));p.err=Math.max(-.2,Math.min(.2,p.err+jv*dt))}
@@ -301,6 +306,7 @@ export class Machine{
   else if(p.t==='btn'){const b=this.btn[p.id];o.push(['目前重量',f(b.load,1)+' kg'],['狀態',b.on?'已觸發':'未觸發'])}
   else if(p.t==='goal')o.push(['籃內球數',(n.count||0)+' / '+P.need]);
   else if(p.t==='conv')o.push(['皮帶速度',f(n.vel)+' 格/秒']);
+  else if(p.t==='bell')o.push(['頻率',f(bellF(P),1)+' Hz'],['鐵片長度',f(bellL(P))+' 格'],['敲響次數',(n.cnt||0)+' 次'],['最近一次撞擊速度',n.dv?f(n.dv)+' m/s':'還沒敲到']);
   else if(p.t==='pad'){const e=Math.min(Math.max(1,P.e),P.e*this.env.re);o.push(['彈力',f(e)+' 倍'],['離開速度 / 撞擊速度',f(e)],['理論反彈高度','落下高度的 '+Math.round(e*e*100)+'%'])}
   else if(p.t==='coil'){const x=this.squeeze(n);o.push(['壓縮量 x',f(x)+' 格'],['彈力 kx',f(P.k*x,1)+' N'],['彈力位能 ½kx²',f(.5*P.k*x*x,1)+' J'],['狀態',n.held?'壓住中':x>.02?'壓縮':'放鬆'])}
   else if(p.t==='sling')o.push(['彈力能量 ½kx²',f(.5*P.k*P.x*P.x,1)+' J'],['上次發射速度',n.lastV?f(n.lastV)+' 格/秒':'—']);

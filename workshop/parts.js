@@ -6,7 +6,7 @@ const T=(label='啟動條件')=>({k:'trig',label,trig:1,def:0});
 const MU=S('mu','摩擦係數',0,1.5,.05,.5), E_=S('e','彈性係數',0,1,.05,.2);
 export const GEAR_M=.05; // 節圓半徑 = 齒數 × 0.05
 
-export const CATS=[['ball','球與重物'],['track','軌道平台'],['frame','支架'],['wall','牆面'],['lever','槓桿'],['pulley','滑輪'],['elas','彈力'],['mag','磁鐵'],['elec','電路'],['phys','光・風・水'],['gear','齒輪凸輪'],['chain','連鎖觸發']];
+export const CATS=[['ball','球與重物'],['track','軌道平台'],['frame','支架'],['wall','牆面'],['lever','槓桿'],['pulley','滑輪'],['elas','彈力'],['mag','磁鐵'],['elec','電路'],['phys','光・風・水'],['gear','齒輪凸輪'],['sound','聲音'],['chain','連鎖觸發']];
 
 const MAT=O('mat','材質',['一般','鐵','磁鐵 N 極','磁鐵 S 極','磁鐵 N/S 雙極']),STR=S('str','磁性強弱',1,20,1,6);
 export const DEFS={
@@ -54,6 +54,7 @@ export const DEFS={
  sw:{name:'壓力電開關',cat:'elec',desc:'被球、骨牌或任何機關壓到，電路就會接通。',ps:[S('w','邊長',.4,3,.1,.9,'格'),S('min','需要重量',.1,30,.1,.2,'kg'),O('md','方式',['壓著才通電','壓一次就一直通電','壓著會斷電'])]},
  cont:{name:'導電接點',cat:'elec',desc:'兩片金屬沒有相連。鐵球或磁鐵球停在上面時，電流會從球流過去；一般球不導電。',ps:[S('w','邊長',.4,3,.1,.9,'格')]},
  lamp:{name:'燈泡',cat:'elec',desc:'電流通過就會發光，電壓越高越亮。亮起來時，也能觸發其他機關。',ps:[S('R','電阻',2,100,1,10,'Ω'),C('#ffd84a')]},
+ bell:{name:'音階鐵片',cat:'sound',desc:'被球或其他東西敲到就會響，敲得越用力越大聲。低音的鐵片比較長，高音的比較短。',ps:[O('oct','音域',['低音','中音','高音'],1),O('no','音名',['Do','Re','Mi','Fa','Sol','La','Si']),O('sh','升降',['本音','升半音']),S('sz','大小',.5,2,.05,1,'倍'),S('w','寬度',.3,3,.05,.9,'格'),S('e','彈性係數',0,.95,.05,.45),S('mass','裝在機關上時的重量',.1,5,.1,.5,'kg')]},
  buzz:{name:'蜂鳴器',cat:'elec',desc:'通電時發出聲音，也能觸發其他機關。',ps:[S('R','電阻',5,100,1,20,'Ω'),S('hz','音高',200,1500,20,660,'Hz')]},
  wire:{name:'電線',cat:'elec',desc:'連接兩個接頭，讓電流通過。拖曳線上的圓點，可以任意轉折；按圓點之間的加號，可以多加一個轉折點。',ps:[C('#d9331f')]},
  fan:{name:'電風扇',cat:'phys',desc:'把球往前吹。越輕、越大的球越容易被吹動。',ps:[S('F','風力',1,60,1,12),S('r','扇葉半徑',.3,2,.1,.6,'格'),S('len','吹多遠',1,12,.5,5,'格'),O('on','電源',['自帶電','接電線供電']),T('啟動條件'),C('#1fa39a')]},
@@ -78,7 +79,7 @@ export const PALETTE=[
  ['base'],['post',{w:.3}],['beam',{w:.3}],['joint'],['gantry',{w:.3,L:4.3}],
  ['lever'],['lever',{axis:1,cw:360,ccw:360},'水平轉桿'],['lever',{a0:90,cw:80,ccw:80,wl:0,w:.3},'垂直擺桿'],
  ['pulley'],['tray'],['tray',{wheel:1},'動滑輪吊盤'],['rope'],
- ['gear'],['gear',{mot:1},'馬達齒輪'],['gear',{pad:8,N:16},'水車輪'],['wheel'],['rack'],['cam'],['foll'],
+ ['gear'],['gear',{mot:1},'馬達齒輪'],['gear',{pad:8,N:16},'水車輪'],['wheel'],['bell'],['rack'],['cam'],['foll'],
  ['domi'],['btn'],['gate'],['lift'],['goal'],
  ['psu'],['wire'],['lamp'],['motor'],['batt'],['sw'],['cont'],['buzz'],['gear',{mot:3},'發電機齒輪',,'elec'],['gear',{mot:4,rpm:20},'電動馬達齒輪',,'elec'],['emag',{on:3},'接線電磁鐵',,'elec'],
  ['laser'],['mirror'],['lsen'],['fan'],['tank'],['pend'],['newton'],['hydr']];
@@ -87,3 +88,11 @@ export const defaults=t=>Object.fromEntries(DEFS[t].ps.map(x=>[x.k,x.def]));
 for(const t in DEFS)if(t!=='wall')for(const s of DEFS[t].ps)if(s.unit==='格'&&!['slack','lo','hi','up','dn','go','pre','th'].includes(s.k)){s.max=+(s.max*2).toFixed(2);s.min=Math.max(.05,+(s.min/2).toFixed(2))}
 DEFS.gear.ps.find(s=>s.k==='N').max=120;
 export function mk(t,pos,p={},rot=[0,0,0],x={}){return{id:x.id||0,t,pos:[...pos],rot:[...rot],host:x.host||0,p:{...(t==='rope'?{nodes:[]}:t==='wire'?{ends:[],pts:[]}:{}),...defaults(t),...p},...x}}
+
+// ---------- 音階鐵片 ----------
+// 中音 La 是 440 Hz；鐵片長度和頻率的平方根成反比，和真的鐵琴一樣
+const SEMI=[0,2,4,5,7,9,11];
+export const bellF=P=>440*2**((P.oct-1)+(SEMI[P.no]+(P.sh?1:0)-9)/12);
+export const bellL=P=>.85*Math.sqrt(880/bellF(P))*P.sz;
+export const bellName=P=>['低音','中音','高音'][P.oct]+' '+['Do','Re','Mi','Fa','Sol','La','Si'][P.no]+(P.sh?'♯':'');
+export const BELLC=['#e63b2e','#f08a24','#f2c230','#3fa65a','#1fa3b8','#2458c5','#8a55c9'];

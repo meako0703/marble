@@ -1,3 +1,4 @@
+import {bellF,bellName} from './parts.js';
 // 介面、編輯器與遊戲流程
 import {unsupported,migrate,corners,bottom,holes,box3,anchors,terms,isFree,PITCH,clash,sockets,linksOf,assembly,plugged,RACK,lowest,onWall,pinY,wallHole,hangAt} from './support.js';
 import {T,WireView,stands,MKIND,build,place,dispose,phases,RopeView,editRope,Pool,label} from './render.js';
@@ -37,7 +38,7 @@ export function start(R){
  const isBench=()=>S.mode==='test'&&S.bench>=0;
  const canEdit=(p,k)=>!p.lock||(p.ed||[]).includes(k),canMove=p=>!p.lock||p.mv;
  const btns=()=>S.parts.filter(p=>['btn','reed','lamp','buzz','lsen'].includes(p.t));
- const pname=p=>{if(p.t==='gear'&&p.p.pad)return'水車輪';if(p.t==='tray')return p.p.wheel?'動滑輪吊盤':'吊盤';if(p.t==='spring'&&p.p.k>=1000)return'強力彈簧';if(p.t==='rope'&&p.p.kind)return'橡皮筋';if(p.t==='gear'&&p.p.mot===2)return'橡皮筋動力齒輪';if(p.t==='mag'&&p.p.free)return'可移動磁鐵';if(p.t==='ball'&&p.p.mat)return['','鐵球','磁鐵球 N','磁鐵球 S','磁鐵球 N/S'][p.p.mat];if(p.t==='gear'&&p.p.mot>2)return p.p.mot===3?'發電機齒輪':'電動馬達齒輪';if({btn:1,reed:1,lamp:1,buzz:1,lsen:1}[p.t])return({btn:'按鈕 ',reed:'磁力開關 ',lamp:'燈泡 ',buzz:'蜂鳴器 ',lsen:'光感應器 '}[p.t])+(btns().indexOf(p)+1);return DEFS[p.t].name};
+ const pname=p=>{if(p.t==='bell')return'鐵片 '+bellName(p.p);if(p.t==='gear'&&p.p.pad)return'水車輪';if(p.t==='tray')return p.p.wheel?'動滑輪吊盤':'吊盤';if(p.t==='spring'&&p.p.k>=1000)return'強力彈簧';if(p.t==='rope'&&p.p.kind)return'橡皮筋';if(p.t==='gear'&&p.p.mot===2)return'橡皮筋動力齒輪';if(p.t==='mag'&&p.p.free)return'可移動磁鐵';if(p.t==='ball'&&p.p.mat)return['','鐵球','磁鐵球 N','磁鐵球 S','磁鐵球 N/S'][p.p.mat];if(p.t==='gear'&&p.p.mot>2)return p.p.mot===3?'發電機齒輪':'電動馬達齒輪';if({btn:1,reed:1,lamp:1,buzz:1,lsen:1}[p.t])return({btn:'按鈕 ',reed:'磁力開關 ',lamp:'燈泡 ',buzz:'蜂鳴器 ',lsen:'光感應器 '}[p.t])+(btns().indexOf(p)+1);return DEFS[p.t].name};
 
  // ---------- 編輯畫面 ----------
  function rebuild(){for(const o of views.values())dispose(o);views.clear();for(const r of ropes.values())r.dispose();ropes.clear();for(const w of wires.values())w.dispose();wires.clear();S.fall=unsupported(S.parts);const ph=phases(S.parts),B=by();
@@ -84,6 +85,7 @@ export function start(R){
  function sync(){const M=S.M;setBalls(M.balls);px.set(M.props);
   for(const[id,o]of views){const n=M.n[id];if(!n||o.pool)continue;
    if(n.moving||n.weld){const q=M.pose(n);if(n.fallen)o.leg.visible=false;o.mov.position.set(...q.p);o.mov.quaternion.set(...q.q);if(n.weld||n.fallen){o.fix.position.set(...q.p);o.fix.quaternion.set(...q.q)}else if(o.rel){const b=o.rel.b,bp=b.translation(),bq=b.rotation(),Bq=[bq.x,bq.y,bq.z,bq.w];o.fix.position.set(...V.add([bp.x,bp.y,bp.z],Q.rot(Bq,o.rel.p)));if(!o.stand)o.fix.quaternion.set(...Q.mul(Bq,o.rel.q))}}
+   if(o.plate){const a=Math.max(0,1-(M.t-(n.rt??-9))/.6);o.plate.material.emissiveIntensity=a*.8;o.plate.position.y=a>0?Math.sin(M.t*150)*.02*a:0}
    if(o.belt&&!n.dead)o.belt(n.s);if(o.cap){const on=M.btn[id].on;o.cap.position.y=on?.02:.05;o.cap.material.emissive.set(on?'#7a1200':'#000000');o.cap.material.color.set(on?'#ff8a3c':o.c0||'#e63b2e')}if(o.lamp&&n.part.t==='emag')o.lamp.material.color.set(n.on?'#ffe14a':'#555d6b');if(o.pow)o.pow.material.color.set(n.on?'#38d27a':'#a3323a');if(o.press)o.press.position.y=n.pr?.02:.06;if(o.bulb){const l=n.lum||0;o.bulb.material.emissiveIntensity=l*2.2;o.glow.material.opacity=Math.min(1,l)*(S.bg===3?.95:.6);o.glow.scale.setScalar(.6+l*1.5)}if(o.blades)o.blades.rotation.x=n.spin||0;if(o.eye){const on=M.btn[id]?.on;o.eye.material.color.set(n.lit?'#ff5a47':on?'#ff9a3c':'#3c7a55')}if(o.pis&&n.p1){[n.p1,n.p2].forEach((b,i)=>{const t=b.translation();o.pis[i].g.position.set(...Q.rot(Q.inv(n.q0),V.sub([t.x,t.y,t.z],n.part.pos)))});o.hyd()}if(o.bobs&&n.bobs)n.bobs.forEach((b,i)=>{const r=b.b.rotation(),k=Q.mul(Q.inv(n.q0),[r.x,r.y,r.z,r.w]);o.bobs[i].quaternion.set(...k)});if(o.sw&&n.part.t==='pend')o.sw.rotation.z=0;if(o.sling&&!n.dead)o.sling(n.s);if(o.comp&&!n.fallen&&!n.dead){o.plate.position.y=0;o.comp(M.squeeze(n))}
    if(o.coil&&!n.dead){const k=n.fire>.55?1:Math.max(0,n.fire-.2)/.35,h=n.part.p.x*k;o.mov.position.set(...V.add(n.part.pos,Q.rot(n.q0,[0,h,0])));o.coil.scale.y=.08+h}}
   const bm=[],lit=[];for(const id in M.n){const n=M.n[id];if(n.path)bm.push([n.path,n.part.p.color]);if(n.lum>.03&&n.part.t==='lamp')lit.push(n)}drawBeams(bm);lit.sort((a,b)=>b.lum-a.lum);lights.forEach((l,i)=>{const n=lit[i];l.intensity=n?n.lum*(S.bg===3?22:7):0;if(n){const q=M.pose(n).p;l.position.set(q[0],q[1]+.5,q[2]+.3);l.color.set(n.part.p.color)}});buzz(M);
@@ -94,7 +96,9 @@ export function start(R){
  // ---------- 聲音 ----------
  let ac,lastS=0;function snd(f,v,d=.06,type='triangle'){if(!S.snd||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
  addEventListener('pointerdown',()=>{try{ac??=new AudioContext();ac.resume()}catch{}},{passive:true});
- function sounds(){const M=S.M,now=performance.now();let k=0;for(const e of M.ev){if(e[0]==='btn')snd(880,.12,.18,'sine');else if(e[0]==='spring')snd(240,.15,.2,'sawtooth');else if(e[0]==='lamp')snd(1200,.05,.08,'sine');else if(e[0]==='splash')snd(320,.08,.25,'sine');else if(k++<3&&now-lastS>25){lastS=now;snd(900/Math.cbrt(e[3])*(.25/e[4])**.5,Math.min(.12,e[2]*.012))}}M.ev.length=0}
+ // 鐵片聲：基音加上金屬片特有的 2.76、5.40 倍泛音
+ let bus;function chime(P,v){if(!S.snd||!ac)return;if(!bus){bus=ac.createDynamicsCompressor();bus.connect(ac.destination)}const f0=bellF(P),t=ac.currentTime,A=Math.min(.34,.07+v*.05)*(P.oct===0?1.25:P.oct===2?.75:1);for(const[k,a,d]of[[1,1,2.2-P.oct*.45],[2,P.oct?.05:.3,1],[2.756,.32,.55],[5.404,.12,.18]]){if(f0*k>14000)continue;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f0*k;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(A*a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(bus);o.start(t);o.stop(t+d+.02)}}
+ function sounds(){const M=S.M,now=performance.now();let k=0;for(const e of M.ev){if(e[0]==='bell')chime(e[1],e[2]);else if(e[0]==='btn')snd(880,.12,.18,'sine');else if(e[0]==='spring')snd(240,.15,.2,'sawtooth');else if(e[0]==='lamp')snd(1200,.05,.08,'sine');else if(e[0]==='splash')snd(320,.08,.25,'sine');else if(k++<3&&now-lastS>25){lastS=now;snd(900/Math.cbrt(e[3])*(.25/e[4])**.5,Math.min(.12,e[2]*.012))}}M.ev.length=0}
 
  let bz;function buzz(M){let h=0;for(const id in M.n){const n=M.n[id];if(n.part.t==='buzz'&&n.lum>.03)h=n.part.p.hz}if(!h||!S.snd||!ac||S.paused){if(bz){bz[1].gain.value=0}return}if(!bz){const o=ac.createOscillator(),g=ac.createGain();o.type='square';g.gain.value=0;o.connect(g).connect(ac.destination);o.start();bz=[o,g]}bz[0].frequency.value=h;bz[1].gain.value=.025}
  function hush(){if(bz)bz[1].gain.value=0;for(const l of lights)l.intensity=0}
@@ -259,7 +263,7 @@ export function start(R){
   while(S.parts.some(p=>V.len(V.sub(p.pos,pos))<.3))pos[0]+=.5;
   const p=mk(t,pos,over,ex?.rot,{id:nid++});if(t==='goal'||t==='gate')p.p={...p.p};if(t==='gate'&&btns().length)p.p.trig=btns().at(-1).id;if(t==='sling'||t==='emag')pos[1]=Math.max(pos[1],1.2);S.parts.push(p);S.sel=p.id;snapMesh(p);commit();rebuild();ui()}
  function del(){const p=get(S.sel);if(!p||p.lock)return;stop();S.parts=S.parts.filter(x=>x.t!=='wire'||(x.p.ends[0]!==p.id&&x.p.ends[2]!==p.id));const k=new Set([p.id]);S.parts=S.parts.filter(x=>!k.has(x.id));for(const x of S.parts){if(k.has(x.host))x.host=0;if(k.has(x.p.trig))x.p.trig=0;if(x.t==='rope')x.p.nodes=x.p.nodes.filter(n=>!k.has(n[0]))}S.parts=S.parts.filter(x=>x.t!=='rope'||x.p.nodes.length>1);S.sel=0;if(isRack(p))fixJoints({t:'joint'});commit();rebuild();ui()}
- function dup(){const p=get(S.sel);if(!p||p.t==='rope'||p.t==='wire'||lvl())return;stop();const map=new Map(),all=[p,...kids(p.id)],n=all.map(x=>{const c=clone(x);c.id=nid++;map.set(x.id,c.id);delete c.lock;delete c.ed;c.pos=V.add(c.pos,[0,0,1.5]);return c});n.forEach(c=>{if(map.has(c.host))c.host=map.get(c.host)});S.parts.push(...n);S.sel=n[0].id;commit();rebuild();ui()}
+ function dup(){const p=get(S.sel);if(!p||p.t==='rope'||p.t==='wire'||lvl())return;stop();const map=new Map(),all=[p,...kids(p.id)],n=all.map(x=>{const c=clone(x);c.id=nid++;map.set(x.id,c.id);delete c.lock;delete c.ed;if(x===p&&c.t==='bell'){if(c.p.no<6)c.p.no++;else if(c.p.oct<2){c.p.oct++;c.p.no=0}chime(c.p,3)}c.pos=V.add(c.pos,[0,0,1.5]);return c});n.forEach(c=>{if(map.has(c.host))c.host=map.get(c.host)});S.parts.push(...n);S.sel=n[0].id;commit();rebuild();ui()}
  // 關卡庫存
  const inv=()=>lvl().inv.map(([t,n,o])=>[t,o||{},null,null,n]),left=e=>e[4]-S.parts.filter(p=>!p.lock&&p.t===e[0]).length;
 
@@ -285,6 +289,7 @@ export function start(R){
    if(canMove(p)&&supOpts(p))h+=seg('sup','固定方式',supOpts(p),p.p.sup||0)+(S.fall?.has(p.id)&&!S.M?'<p class="bad">現在沒有東西撐著，按開始後會掉下去。</p>':'');
    if(p.t==='gate'&&p.p.dir===1)h+='<p>閘門往下開時，碰到地面就會停住。想要全開，請把閘門放高一點。</p>';
    if(canMove(p)&&!['rope','wire','wall'].includes(p.t))h+='<div class="acts"><button data-a="ground">落地擺放</button><button data-a="big">整體放大</button><button data-a="small">整體縮小</button></div>';
+   if(p.t==='bell')h+='<div class="acts"><button data-a="ting">試聽</button></div><p>複製這片鐵片，會自動變成下一個音。</p>';
    if(p.t==='rope')h+=`<p>路徑：${p.p.nodes.map(n=>{const q=get(n[0]);return q?esc(pname(q)):''}).filter(Boolean).join(' → ')}</p>`;
    for(const s of d.ps){if(!canEdit(p,s.k))continue;if(s.color)h+=`<div class="row"><label>${s.label}</label><div class="seg" data-k="${s.k}">${SW.map(c=>`<button class="sw ${c===p.p[s.k]?'on':''}" data-v="${c}" style="background:${c}" aria-label="顏色 ${c}"></button>`).join('')}</div></div>`;
     else if(s.trig)h+=seg(s.k,s.label,[[0,p.t==='ball'?'一開始就放':p.t==='spring'?'球碰到就發射':'一開始就動'],...btns().map(q=>[q.id,pname(q)+' 觸發'])],p.p[s.k]);
@@ -298,7 +303,7 @@ export function start(R){
  const norm=a=>((a+180)%360+360)%360-180;
  function setParam(id,v,done){const p=get(S.sel);if(id.startsWith('env-')){S.env[id.slice(4)]=v;if(S.M){Object.assign(S.M.env,S.env);S.M.applyEnv()}return}
   if(id.startsWith('db-')){S.db[id.slice(3)]=v;return}if(!p)return;const was=!!S.M;if(was)stopQuiet();
-  if(id.startsWith('p-'))p.p[id.slice(2)]=v;else if(id.startsWith('r-')){const r=[...p.rot];r[+id[2]]=v;pose(p,p.pos,r)}else if(id[0]==='y')setHeight(p,id[2],v);else{const x=[...p.pos];x[+id[2]]=v;pose(p,x,p.rot)}
+  if(id.startsWith('p-'))p.p[id.slice(2)]=v;if(p.t==='bell'&&done&&['p-oct','p-no','p-sh'].includes(id))chime(p.p,3);if(id.startsWith('p-'));else if(id.startsWith('r-')){const r=[...p.rot];r[+id[2]]=v;pose(p,p.pos,r)}else if(id[0]==='y')setHeight(p,id[2],v);else{const x=[...p.pos];x[+id[2]]=v;pose(p,x,p.rot)}
   if(p.t==='wall'&&id==='r-1'){const d=norm(v-(V_.wy??=norm(JSON.parse(V_.snap).find(x=>x.id===p.id)?.rot[1]||0)));p.rot=[0,V_.wy,0];const set=assembly(S.parts,p),q=Q.ax([0,1,0],d*D2R),ids=new Set(set.map(x=>x.id));for(const x of set)if(x!==p&&!ids.has(x.host)){pose(x,V.add(p.pos,Q.rot(q,V.sub(x.pos,p.pos))),[x.rot[0],norm(x.rot[1]+d),x.rot[2]]);if(x.p.wn)x.p.wy=norm((x.p.wy||0)+d)}p.rot=[0,norm(v),0];V_.wy=norm(v);if(done)V_.wy=undefined}
   if(done&&id==='p-sup'){if(v!==2)unhang(p);else if(!pinNear(p))toast('附近沒有圓孔，把它拖到支架或洞洞牆前面，會自動插進去')}
   if(p.t==='wall'&&id==='p-w'){for(const x of S.parts)if(onWall(x)&&nearWall(x,.3,30)?.r===p)rehang(x)}settle(p);
@@ -311,6 +316,7 @@ export function start(R){
   if(n){const r=$(n.dataset.n),s=+r.step,x=Math.max(+r.min,Math.min(+r.max,+(+r.value+s*n.dataset.d).toFixed(4)));r.value=x;$(r.id+'-v').textContent=fmt(x,s)+' '+r.dataset.u;setParam(r.id,x,true);return}
   if(v){const k=v.parentElement.dataset.k;if(k==='G'){setParam('env-g',+v.dataset.v);insp();return}setParam('p-'+k,k==='color'?v.dataset.v:+v.dataset.v,true);if(p?.t==='btn'||k==='wheel'||k==='mat'||k==='kind'||k==='mot'||k==='on'||k==='pw')ui();return}
   if(a==='power'){if(S.M){const n=S.M.n[p.id];n.on=!n.on;p.p.on=n.on?1:0;save()}else{p.p.on=p.p.on?0:1;commit();rebuild()}insp()}
+  else if(a==='ting')chime(p.p,4);
   else if(a==='grp'){S.grp=!S.grp;insp();toast(S.grp?'拖曳時，接在一起的零件會整組移動':'拖曳時只移動這一個零件')}
   else if(a==='straight'){stop();p.p.pts=[];commit();rebuild();ui()}else if(a==='ground'){stop();ground(p);commit();rebuild();insp()}else if(a==='big'||a==='small'){stop();scaleBy(p,a==='big'?1.15:1/1.15,p.p);settle(p);commit();rebuild();insp()}
   else if(a==='close'){S.sel=0;S.ball=null;V_.env=false;insp();mark()}else if(a==='del')del();else if(a==='dup')dup();else if(a==='follow'){S.follow=!S.follow;insp()}

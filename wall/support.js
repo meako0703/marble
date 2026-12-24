@@ -1,3 +1,4 @@
+import {bellL} from './parts.js';
 // 支架判定、連接點、電路接頭：編輯器與物理共用
 import {V,Q,rotQ,leverEnds,gearR,rampBoxes,trayBoxes} from './sim.js';
 const FREE=new Set(['ball','box','domi','tray','rope','wire']);
@@ -21,6 +22,7 @@ export function box3(p,full){const P=p.p,b=(x,y0,y1,z)=>[[-x,y0,-z],[x,y1,z]];
   case'pulley':return[[-P.r,-P.r,-.2],[P.r,P.r+.35,.2]];
   case'tray':return b(P.w/2,-.07,P.H,P.d/2);
   case'gear':{const r=gearR(P)+(P.pad&&full?P.pl:0);return full?(P.pad?[[-r,-r,-P.th/2],[r,r,P.th/2+.82]]:b(r,-r,r,P.th/2)):b(.25,-.25,.25,P.th/2+.42)}
+  case'bell':return b(bellL(P)/2,-.26,.035,P.w/2);
   case'wheel':return full?b(P.R,-P.R,P.R,P.w/2):b(.25,-.25,.25,P.w/2+.3);
   case'cam':{const r=P.R+P.lift;return full?b(r,-r,r,P.th/2):b(.25,-.25,.25,P.th/2+.42)}
   case'rack':return full?b(P.L/2,-.33,.05,.2):[[-P.L/2-P.lo,-.4,-.35],[P.L/2+P.hi,-.2,.2]];
@@ -93,7 +95,7 @@ export function link(a,b){if(b.t==='joint'&&a.t!=='joint')[a,b]=[b,a];if(a.t==='
  if(RACK.has(b.t))[a,b]=[b,a];if(a.t==='wall')return!b.host&&wallPlug(b,a)?pinEnd(b):null;if(onWall(b))return null;if(RACK.has(a.t)&&b.p.sup===2&&!RACK.has(b.t)&&!b.host&&near(obb(a),axle(b),.06))return b.pos;return null}
 export const linksOf=(parts,p)=>{const o=[];for(const q of parts){if(q===p||q.t==='rope'||q.t==='wire'||isFree(q))continue;const w=link(p,q);if(w)o.push({q,w})}return o};
 export function assembly(parts,p){const seen=new Set([p]),st=[p];while(st.length)for(const l of linksOf(parts,st.pop()))if(!seen.has(l.q)){seen.add(l.q);st.push(l.q)}return[...seen]}
-const REST=new Set(['wall','base','post','gantry','beam','board','ramp','cup','goal','conv','curve','funnel','pad','spring','btn','sw','cont','reed','mag','batt','psu','motor','tank','lamp','coil','lift','emag','hydr','fan']);
+const REST=new Set(['wall','base','post','gantry','beam','board','ramp','cup','goal','conv','curve','funnel','pad','spring','btn','sw','cont','reed','mag','batt','psu','motor','tank','lamp','coil','lift','emag','hydr','fan','bell']);
 // 結合軸：從零件背面伸出去的短軸
 const axle=p=>{const[a]=box3(p),q=rotQ(p.rot),z=a[2]-.16,o=p.t==='pulley'||p.t==='pend'?[[0,p.t==='pulley'?p.p.r*.6:0,z],[.1,p.p.r*.4+.25,.3]]:p.t==='emag'?[[0,.5,0],[.1,.25,.1]]:p.t==='foll'?[[0,p.p.L*.55,z],[.1,.1,.2]]:p.t==='rack'?[[0,-.3,z],[p.p.L/2,.1,.2]]:[[0,0,z],[.1,.1,.22]];return{c:V.add(p.pos,Q.rot(q,o[0])),h:o[1],x:[[1,0,0],[0,1,0],[0,0,1]].map(v=>Q.rot(q,v))}};
 // sup：0 直接擺放（下面要有東西撐著）、1 附底座支架、2 結合軸插進支架圓孔；沒有 sup 的舊資料視為已固定

@@ -85,6 +85,9 @@ const loop=()=>[
  P(1,'conv',[-2.2,3.2,0],{L:7.5,v:1.3,cl:14,w:1,ch:.4},[0,0,50]),P(2,'ramp',[1.1,6.05,0],{L:1.7,w:.9,rh:1},[0,0,-12]),
  P(3,'curve',[1.95,5.75,-1.3],{R:1.3,ang:540,drop:1.9,w:.8,rh:1,color:BLUE},[0,-90,0]),P(4,'ramp',[-.75,3.45,-2.6],{L:5.2,w:1,rh:.6},[0,0,6]),P(5,'ramp',[-3.9,2.45,-1.85],{L:2.9,w:1.3,rh:.3},[0,-90,-10]),P(10,'board',[-3.9,3.2,-3.25],{L:1.5,h:1.4,w:.1}),P(11,'board',[-4.62,3.2,-2.6],{L:.1,h:1.4,w:1.2}),
  P(12,'board',[-4.35,2.1,.62],{L:1.9,h:3,w:.08,glass:1}), P(13,'board',[-4.75,1.4,-.62],{L:.9,h:1.4,w:.08}),P(6,'board',[-5.2,.9,0],{L:.12,h:1.8,w:1.4}),P(7,'disp',[-3.6,3.4,0],{n:16,dt:1.2,e:.1,r:.2})].map(p=>{const f=p.t==='board'&&p.pos[1]-p.p.h/2<.05;p.pos[1]+=f?.125:.25;if(f)p.p.h+=.25;return p});
+// 音階鐵片：每片低一小階，球等速滾過去就會一路敲響
+const scaleRun=(list,x0,y0,dx,dy,put)=>{let x=x0,y=y0;return list.map(([oct,no,len=1],i)=>{const w=dx*len-.06;x+=dx*len/2;const p=put(P(10+i,'bell',[+x.toFixed(3),+y.toFixed(3),0],{oct,no,w,e:.1},[0,90,0]));x+=dx*len/2;y-=dy;return p})};
+const SCALE=Array.from({length:20},(_,i)=>[Math.floor(i/7),i%7]),STAR=[0,0,4,4,5,5,[4,2],3,3,2,2,1,1,[0,2]].map(n=>Array.isArray(n)?[1,...n]:[1,n]);
 export const SAMPLES=[
 {name:'全機關大連鎖',note:'九站接力，用到齒輪、滑輪等 26 種零件',view:[0,3,0,30],make:grand},
 {name:'循環滾珠機',note:'履帶把球送上去，再從螺旋滑道滾回來',view:[0,3.4,0,15],make:loop},
@@ -123,6 +126,7 @@ export const SAMPLES=[
  P(1,'base',[0,.25,0],{w:9,d:1.4,sup:0}),P(2,'post',[-3,3.25,0],{w:.3,sup:0}),P(3,'post',[0,3.25,0],{w:.3,sup:0}),P(4,'post',[2,3.25,0],{w:.3,sup:0}),P(5,'post',[3.5,3.25,0],{w:.3,sup:0}),
  P(10,'gear',[0,2.5,.725],{N:20,mot:1,rpm:14,sup:2,color:RED}),P(11,'gear',[2,2.5,.725],{N:20,sup:2}),P(12,'gear',[3.5,2.5,.725],{N:10,sup:2,color:BLUE}),
  P(13,'lever',[-3,2.5,.93],{L:3.4,sup:2,stand:0,cr:1,wl:2,w:.9}),P(14,'ball',[-1.7,3.6,.93],{m:3,e:0})]},
+...[['音階鐵片','球滾過 20 片鐵片，從低音 Do 唱到高音 La',SCALE,.19],['小星星','鐵片照旋律排好，球滾過去就會唱歌',STAR,.24]].map(([name,note,L,dy])=>({name,note,view:[0,2.6,0,L.length>15?25:21],make:()=>{const W=L.reduce((a,l)=>a+(l[2]||1),0)*.95,x=-W/2+.8,y=L.length*dy+1.4,put=p=>{p.p.sup=1;return p};return[put(P(1,'disp',[x-3,y+2.35,0],{n:0,dt:12,m:1.5,e:.1})),put(P(2,'ramp',[x-1.75,y+.92,0],{L:3.4,w:.9},[0,0,-20])),...scaleRun(L,x,y,.95,dy,put),put(P(60,'goal',[x+W+.9,.8,0],{w:1.8,d:1.6}))]}})),
 {name:'結合鍵支架組',note:'直支架插底座，橫支架用結合鍵接合，機關插在圓孔上',view:[0,2.4,0,12],make:()=>[
  P(1,'base',[0,.25,0],{w:8,d:1.2,sup:0}),...[-2.75,-.25,2.25].map((x,i)=>P(2+i,'post',[x,4,0],{w:.3,sup:0})),
  P(5,'beam',[-.25,3.75,.5],{L:6,w:.3,sup:0}),P(6,'beam',[-.25,1.25,.5],{L:6,w:.3,sup:0}),...[-2.75,-.25,2.25].flatMap((x,i)=>[P(10+i*2,'joint',[x,3.75,.25],{sup:0}),P(11+i*2,'joint',[x,1.25,.25],{sup:0})]),

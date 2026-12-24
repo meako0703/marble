@@ -90,6 +90,9 @@ const SHIFT={'第一道斜坡':[0.45,4.15],'滑不下去的砝碼':[0.0,4.0],'�
 export const FLATS=FLAT;
 export const LEVELS=FLAT.filter(l=>SHIFT[l.name]).map(l=>{const[dx,dy]=SHIFT[l.name];return{...l,dx,dy,base:toWall(l.base,dx,dy,false,l.keepZ)}});
 const w=WALL,H=(id,t,x,y,p,rot,ex)=>hung(WALL,P(id,t,[0,0,0],p,rot,ex),x,y);
+// 音階鐵片：每片低一小階，球等速滾過去就會一路敲響
+const scaleRun=(list,x0,y0,dx,dy,put)=>{let x=x0,y=y0;return list.map(([oct,no,len=1],i)=>{const w=dx*len-.06;x+=dx*len/2;const p=put(P(10+i,'bell',[+x.toFixed(3),+y.toFixed(3),0],{oct,no,w,e:.1},[0,90,0]));x+=dx*len/2;y-=dy;return p})};
+const SCALE=Array.from({length:20},(_,i)=>[Math.floor(i/7),i%7]),STAR=[0,0,4,4,5,5,[4,2],3,3,2,2,1,1,[0,2]].map(n=>Array.isArray(n)?[1,...n]:[1,n]);
 export const SAMPLES=[
 {name:'牆面滾珠機',note:'球沿著軌道來回滾，旁邊有齒輪、擺錘和水車',make:()=>[
  H(2,'disp',-6.25,12.25,{n:0,dt:1.5,m:1.5,e:.1}),H(3,'ramp',-4.75,11.25,{L:4,w:.9,color:RED},[0,0,-10]),H(4,'ramp',-1.25,9.75,{L:4,w:.9},[0,0,10]),H(5,'ramp',-4.25,8.25,{L:4,w:.9,color:BLUE},[0,0,-10]),
@@ -108,6 +111,7 @@ export const SAMPLES=[
 {name:'電路與燈光',note:'球壓到開關，燈泡會亮，馬達也會轉',make:()=>[
  H(1,'psu',-5.25,6.25,{on:1,V:9}),H(2,'ramp',-2.25,10.25,{L:4,w:.9},[0,0,-12]),P(3,'ball',[-3.8,11.6,ZP],{m:1,e:.1}),H(4,'sw',1.75,7.75,{w:1.6,md:1}),H(8,'goal',4.25,5.25,{w:3}),H(5,'lamp',3.25,8.75,{}),H(6,'motor',-1.25,6.75,{rpm:20}),P(7,'gear',[0,0,0],{N:20,color:RED},[0,0,0],{host:6}),
  W(20,1,0,4,1,RED,[[-4.5,8.7,.21],[.4,8.7,.21]]),W(21,4,0,5,1,RED),W(22,5,0,1,1,'#1d2433',[[2.9,4.4,.21],[-4.9,4.4,.21]]),W(23,4,0,6,1,BLUE),W(24,6,0,1,1,'#1d2433',[[-1.8,5.1,.21],[-4.6,5.1,.21]])].map((p,i,a)=>{if(p.id===7){const m=a.find(x=>x.id===6);p.pos=[m.pos[0],m.pos[1],m.pos[2]+.55]}return p})},
+...[['音階鐵片','球滾過 20 片鐵片，從低音 Do 唱到高音 La',SCALE,.19],['小星星','鐵片照旋律排好，球滾過去就會唱歌',STAR,.24]].map(([name,note,L,dy])=>({name,note,make:()=>{const W=L.reduce((a,l)=>a+(l[2]||1),0)*.95,x=-W/2+.8,y=9.5,put=p=>fixed(WALL,p);return[put(P(1,'disp',[x-3,y+2.35,0],{n:0,dt:12,m:1.5,e:.1})),put(P(2,'ramp',[x-1.75,y+.92,0],{L:3.4,w:.9},[0,0,-20])),...scaleRun(L,x,y,.95,dy,put),put(P(60,'goal',[x+W+.9,y-L.length*dy-.6,0],{w:1.8,d:1.6}))]}})),
 {name:'兩種水車',note:'左邊純水車自己轉，右邊水車輪帶動齒輪',make:()=>[
  H(1,'disp',-3.75,11.25,{n:0,dt:.7,m:1.5,e:.1}),H(2,'wheel',-4.75,7.75,{R:1.7}),H(3,'disp',2.25,11.25,{n:0,dt:.7,m:1.5,e:.1}),H(4,'gear',1.25,7.75,{N:20,pad:8,pl:.7,color:RED}),H(5,'gear',3.25,7.75,{N:20}),H(6,'gear',4.75,7.75,{N:10,color:BLUE})]},
 {name:'空白牆面',note:'從零開始',make:()=>[]}];
