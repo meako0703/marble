@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>滾珠機關工坊</title>
+<meta name="claude:search" content="3D 物理滾珠機關遊戲，有闖關、沙盒、測試三種模式。可以接電路點亮燈泡，用斜坡、槓桿、滑輪組、齒輪齒條、輸送帶、凸輪、骨牌組成連鎖機關，讓很多顆球在裡面滾動。淺灰藍背景、紅藍木色零件，像組合玩具。A 3D marble machine and Rube Goldberg physics sandbox.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--sun:#a9d3e6;--page:#dfe7ec;--ink:#1d2433;--red:#d9331f;--blue:#2b59c3;--card:#fff;--soft:#eef1f6;--line:#d5dae3;--mute:#545d70}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:500 15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,select,textarea{font:inherit;color:inherit}button{border:0;background:var(--soft);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#e0e5ee}button:disabled{opacity:.4;cursor:default}button.on,button.pri{background:var(--ink);color:#fff}button.go{background:var(--red);color:#fff;font-weight:700}button.go:hover{background:#b92614}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}[hidden]{display:none!important}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+header{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--ink);color:#fff}
+h1{font-size:21px;font-weight:900;margin:0;line-height:1.1}
+nav{display:flex;background:#343d52;border-radius:12px;padding:3px}nav button{background:none;color:#fff;min-height:40px;padding:0 16px;font-weight:700}nav button.on{background:var(--sun);color:var(--ink)}nav button:hover:not(.on){background:#465069}
+.sp{flex:1}header .t{background:#343d52;color:#fff}header .t:hover{background:#465069}
+main{position:relative;display:grid;grid-template-columns:236px minmax(0,1fr) 292px;min-height:0}main.np{grid-template-columns:minmax(0,1fr) 292px}
+.dock{user-select:none;-webkit-user-select:none;background:var(--card);overflow:auto;padding:12px;overscroll-behavior:contain;z-index:2}
+#stage{position:relative;overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+.dock h2{font-size:14px;margin:12px 0 6px;color:var(--mute);font-weight:700}.dock h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid button{padding:4px 2px 6px;min-height:78px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;position:relative}
+.grid img,.grid i{width:52px;height:46px;object-fit:contain;display:block}.grid b{position:absolute;right:4px;top:4px;background:var(--red);color:#fff;border-radius:9px;min-width:20px;font-size:13px;line-height:20px;font-weight:700}
+#run{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;background:var(--card);padding:6px;border-radius:16px;box-shadow:0 6px 0 rgba(29,36,51,.22);max-width:calc(100% - 16px)}
+#run button{padding:0 12px;white-space:nowrap}#play{min-width:104px;font-size:17px}
+#top{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}#top>*{pointer-events:auto}
+.pill{background:var(--card);border-radius:14px;padding:9px 14px;max-width:440px;box-shadow:0 4px 0 rgba(29,36,51,.18)}.pill strong{display:block;font-size:16px}.pill p{margin:2px 0 0;font-size:14px;line-height:1.5}
+.tools{flex:none;display:grid;gap:6px;grid-auto-rows:44px}.tools button{background:var(--card);width:44px;padding:0;box-shadow:0 3px 0 rgba(29,36,51,.18)}.tools button.on{background:var(--ink)}
+#hint{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:var(--blue);color:#fff;border-radius:14px;padding:8px 10px 8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 20px)}#hint button{background:#fff;color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;margin-bottom:8px}.row label{font-size:14px}.row output{font-weight:700;font-variant-numeric:tabular-nums;font-size:14px}
+.sl{grid-column:1/-1;display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px;align-items:center}.sl button{padding:0;min-height:36px;font-size:20px;line-height:1}
+input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0;touch-action:pan-y}
+.seg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}.seg button{min-height:38px;padding:0 11px;font-size:14px;flex:1 1 auto}
+.sw{width:38px;flex:none!important;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0!important}.sw.on{box-shadow:0 0 0 3px var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin:8px 0}
+#insp header{all:unset;display:flex;align-items:center;gap:8px;margin-bottom:4px}#insp h3{margin:0;font-size:19px;font-weight:900;flex:1}#insp p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+dl{margin:0 0 12px;background:var(--ink);color:#fff;border-radius:12px;padding:9px 13px;display:grid;grid-template-columns:auto auto;gap:3px 10px;font-size:14px}dt{color:#cfd6e4}dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#chart{width:100%;height:96px;display:block;background:var(--soft);border-radius:12px;margin-bottom:4px}.key{display:flex;gap:14px;font-size:13px;margin-bottom:10px}.key span::before{content:"";display:inline-block;width:14px;height:4px;background:var(--c);margin-right:5px;vertical-align:4px}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(29,36,51,.55);display:grid;place-items:center;padding:14px;z-index:9}.box{background:#fff;border-radius:20px;padding:20px;width:min(720px,100%);max-height:100%;overflow:auto}
+.box h2{margin:0 0 12px;font-size:26px;font-weight:900;line-height:1.15}.box .hd{display:flex;gap:10px;align-items:start}.box .hd h2{flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}.cards button{text-align:left;padding:12px 14px;min-height:92px;border-radius:14px;line-height:1.35}.cards small{display:block;color:var(--mute);font-size:13px}.cards strong{display:block;font-size:16px}.cards .now{background:var(--sun)}
+.st{color:#c9cfdb;font-size:17px;letter-spacing:1px}.st b{color:var(--red)}
+.slot{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.slot span{flex:1}
+textarea{width:100%;height:80px;border:2px solid var(--line);border-radius:10px;padding:8px;font-size:16px}
+#load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:var(--page);z-index:5;font-weight:700;font-size:18px;padding:20px}
+#load i{display:block;width:240px;height:10px;border-radius:5px;background:#fff;margin:12px auto;overflow:hidden}#load i::after{content:"";display:block;height:100%;width:var(--p,10%);background:var(--red);transition:width .3s}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;border-radius:14px;padding:12px 20px;pointer-events:none;text-align:center;max-width:90%;z-index:4}
+#time{align-self:center;padding:0 8px;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+@media(max-width:940px){main,main.np{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}#stage{order:1}#insp{order:2;max-height:38vh;border-bottom:1px solid var(--line)}#pal{order:3;padding:6px 8px}#pal .cats{display:flex}#pal section{display:none}#pal section.on{display:block}#pal h2{display:none}
+ #pal .grid{display:flex;overflow-x:auto}#pal .grid button{flex:0 0 78px;min-height:74px}#pal .grid img{height:40px}#insp.empty{display:none}#run button{padding:0 10px}}
+.plc{display:flex;gap:4px 8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px;color:var(--mute)}.plc .seg{margin:0;flex:1 1 200px;gap:4px;flex-wrap:nowrap}.plc .seg button{padding:0 3px;letter-spacing:-.3px;white-space:nowrap;font-size:13px;min-height:36px;color:var(--ink)}.plc .seg button.on{color:#fff}
+#pal .plc .seg{display:grid;grid-template-columns:1fr 1fr}#pal .plc .seg button{white-space:nowrap;padding-left:2px;padding-right:2px;min-width:0}
+#insp p.okl{color:#1a7f45;font-weight:700}
+#insp p.bad{color:var(--red);font-weight:700}
+#knobs{position:absolute;inset:0;pointer-events:none;overflow:hidden}.k{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;padding:0;min-height:0;border-radius:50%;cursor:grab}.k.ic{width:40px;height:40px;background:#fff;box-shadow:0 2px 0 rgba(29,36,51,.25)}.k.end,.k.dot{width:30px;height:30px;background:var(--red);border:4px solid #fff;box-shadow:0 1px 5px rgba(29,36,51,.5)}.k.dot{background:var(--blue)}.k.plus{width:28px;height:28px;background:#fff;color:var(--blue);font-weight:900;border:2px solid var(--blue);line-height:1}.k::after{content:'';position:absolute;inset:-8px}
+#ktip{position:absolute;left:0;top:0;background:var(--ink);color:#fff;border-radius:8px;padding:3px 9px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap;z-index:3}
+.cats{display:none;gap:4px;overflow-x:auto;margin-bottom:6px}.cats button{flex:none;min-height:38px;padding:0 12px;font-size:14px}
+@media(max-width:560px){header{padding:6px 10px;gap:6px}h1{font-size:17px;width:100%}nav button{padding:0 12px}header .t{padding:0 10px}.pill p{font-size:13px}.pill{padding:7px 11px}#time{display:none}#play{min-width:84px}.hs{display:none}}
+@media(max-height:560px){#insp{max-height:32vh}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>滾珠機關工坊</h1><nav aria-label="模式"><button data-mode="level" id="m-level">闖關</button><button data-mode="sand" id="m-sand">沙盒</button><button data-mode="test" id="m-test">測試</button></nav><span class="sp"></span><button class="t" id="menu">選單</button><claude-comment></claude-comment><claude-share></claude-share></header>
+<main><aside class="dock" id="pal" aria-label="零件"></aside>
+<div id="stage"><canvas id="cv" tabindex="0" aria-label="3D 機關工作台"></canvas>
+<div id="top"><div class="pill" id="pill"></div><div class="tools" id="tools"></div></div>
+<div id="hint" hidden></div><div id="toast" hidden role="status"></div>
+<div id="run"><button id="play" class="go"></button><button id="pause" aria-label="暫停"></button><button id="step" aria-label="前進一步"></button><button id="speed" title="播放速度"></button><button id="drop"></button><span id="time"></span></div>
+<div id="load"><div><span id="lt">正在載入 3D 畫面</span><i id="lb"></i></div></div></div>
+<aside class="dock" id="insp" aria-label="設定"></aside></main>
+<div id="modal" class="modal" hidden></div>
+<script type="module">
+const lt=document.getElementById('lt'),lb=document.getElementById('lb'),say=(t,p)=>{lt.textContent=t;lb.style.setProperty('--p',p)};
+try{await import('https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js');say('正在載入物理引擎','45%');
+const R=(await import('https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs')).default;await R.init();say('正在組裝機關','85%');
+const app=await import('./app.js');app.start(R)}catch(e){console.error(e);lt.textContent='載入失敗，請檢查網路後重新整理頁面。需要支援 WebGL 的瀏覽器。';lb.style.display='none'}
+</script></body></html>
