@@ -403,7 +403,7 @@ export function start(R){
  setBg(Math.min(3,store.get('bg',0)|0));
  document.fonts?.ready.then(()=>{});
  size();shots();S.lv=Math.min(LEVELS.length-1,store.get('lv',0)|0);
- const boot=d=>{const sv=d?.sb||store.get('sb',null);if(Array.isArray(sv)&&sv.every(okPart))load(sv);else{load(SAMPLES[0].make());if(!matchMedia('(prefers-reduced-motion:reduce)').matches)play()}if(d?.mode==='level')level(d.lv);$('load').remove();requestAnimationFrame(frame)};
+ const boot=d=>{if(d?.game!=='workshop')d=null;const sv=d?.sb||store.get('sb',null);if(Array.isArray(sv)&&sv.every(okPart))load(sv);else{load(SAMPLES[0].make());if(!matchMedia('(prefers-reduced-motion:reduce)').matches)play()}if(d?.mode==='level')level(d.lv);$('load').remove();requestAnimationFrame(frame)};
  window.__g={low:p=>lowest(p,S.parts),pick:id=>{S.sel=id;S.ball=null;insp();mark()},dots:()=>dots(),V:(x,y,z)=>new T.Vector3(x,y,z).project(cam),S,C,play,stop,level,bench,load,act,mode,fit,hit,get:get,views,frame:()=>{camUp();rd.render(sc,cam)}};
- const hot=window.claude?.hot;hot?.snapshot?.(()=>({sb:S.mode==='sand'?S.parts:store.get('sb',null),mode:S.mode,lv:S.lv}));hot?.ready?hot.ready(boot):boot(hot?.data);
+ const hot=window.claude?.hot;hot?.snapshot?.(()=>({game:'workshop',sb:S.mode==='sand'?S.parts:store.get('sb',null),mode:S.mode,lv:S.lv}));hot?.ready?hot.ready(boot):boot(hot?.data);
 }
